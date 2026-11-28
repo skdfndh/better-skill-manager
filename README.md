@@ -80,10 +80,10 @@ Copy-Item roots.example.json roots.json
 - [ui-design](skills/ui-design/SKILL.md)：按任务分派的 UI 总入口，[emil-frontend](skills/emil-frontend/SKILL.md) 保留旧名称兼容；24 个第三方专长需另外安装，本仓库不包含其全文。
 - [skill-curator](skills/skill-curator/SKILL.md)：分别评价质量、全局价值与蒸馏潜力，核对回收门槛，支持保留、蒸馏、迁移和删除建议。
 - [使用记录与周复盘](skills/skill-curator/references/usage-tracking.md)：本地记录真实调用、产出与用户反馈，支持晚到反馈、成功复盘游标和有证据的定期修订；真实日志不入库。
-- [整理后的总入口](skills/README.md)：文档、开发、写作和技能管理入口；独立专长按需安装，通用调试原则已并入开发入口。
+- [技能索引](skills/README.md)收录界面、文档、开发、写作等总入口，以及技能整理和对话交接。
 - [本轮整理与精简记录](docs/skill-curation-and-cleanup.md)：中文简介修复、入口精简、依赖与清理边界，以及可复现检查。
 
-`skills/` 保存自有入口源文件，不会随管理器启动自动安装。使用时按各 Agent 的技能目录约定安装相应文件夹；统一库的安装和联接可由 Skill Shelf 管理。UI 优化没有给前端新增评分面板。
+`skills/` 保存自有入口源文件，不会随管理器启动自动安装。使用时按各 Agent 的技能目录约定安装相应文件夹；统一库的安装和联接可由 Skill Shelf 管理。UI 优化没有给前端新增评分面板。磁盘审计、清理等独立技能可从 [Skill Garden](https://github.com/skdfndh/skill-garden) 按需导入。
 
 技能 YAML、评分、使用记录、中文简介和入口依赖的回归使用标准库 unittest；先安装 YAML 解析依赖，GitHub CI 也运行同一组检查：
 

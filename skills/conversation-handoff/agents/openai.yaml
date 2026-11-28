@@ -1,0 +1,4 @@
+interface:
+  display_name: "长对话交接"
+  short_description: "换聊或上下文压缩后，提炼目标、验证状态、约束、关键资料和下一步，生成续接提示词"
+  default_prompt: "请用 $conversation-handoff 生成可复制的新对话续接提示词，保留最新决定、实际状态、授权边界与必需资料，分清待验证事项和信息缺口，排除敏感凭据，给出可执行的下一步。"
