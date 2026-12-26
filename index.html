@@ -2801,7 +2801,7 @@
         const res = await apiFetch('/api/reconcile-links', { method: 'POST' });
         t.dismiss();
         const s = res.summary || {};
-        toast.success(`协调完成：新建 ${s.linked || 0} 处软链，清理 ${s.orphan_links_removed || 0} 处孤立联接`);
+        toast.success(`协调完成：新建 ${s.linked || 0} 处软链，发现 ${s.orphan_links_detected || 0} 处失效联接待核对`);
         await loadAllData();
       } catch (err) {
         t.dismiss();

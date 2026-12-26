@@ -3,8 +3,11 @@
 import importlib.util
 import json
 import re
+import os
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -54,6 +57,56 @@ class EntryDependencyTests(unittest.TestCase):
                             self.assertEqual(relative.parts[-1], "SKILL.md")
                             self.assertEqual(len(relative.parts), 2)
                             self.assertIn(relative.parts[0], dependencies, "缺失引用没有声明为外部运行依赖")
+
+
+@unittest.skipUnless(os.name == "nt", "目录联接需要 Windows")
+class ManagedLinksTests(unittest.TestCase):
+    def test_reconcile_and_deploy_register_only_verified_links(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            library = root / "library"
+            agent = root / "agent"
+            shared = root / "shared"
+            for path in (library, agent, shared):
+                path.mkdir()
+            config = {
+                "library_path": str(library),
+                "roots": [{"id": key, "label": key, "path": str(path)}
+                          for key, path in (("skill-shelf-library", library), ("agent", agent), ("shared", shared))],
+                "deploy_targets": [{"id": "agent", "label": "agent", "path": str(agent)}],
+            }
+            paths = {key: root / (key + ".json") for key in (
+                "CONFIG_PATH", "CACHE_PATH", "REPORT_PATH", "IMPORT_PLAN_PATH", "DEPLOY_PLAN_PATH",
+                "DEPLOY_RESULT_PATH", "MANAGED_LINKS_PATH", "RECONCILE_RESULT_PATH")}
+            with patch.multiple(SERVER, **paths):
+                SERVER.write_json_atomic(SERVER.CONFIG_PATH, config)
+                def add_skill(name):
+                    path = library / name
+                    path.mkdir()
+                    (path / "SKILL.md").write_text(f"---\nname: {name}\ndescription: 示例\n---\n", encoding="utf-8")
+                    return path
+
+                first = add_skill("one")
+                SERVER.create_directory_junction(first, shared / "one")
+                SERVER.write_managed_links([{"target_id": "shared", "directory": "one",
+                    "source_path": str(first), "destination_path": str(shared / "one")}])
+                self.assertEqual(SERVER.reconcile_missing_links()["summary"]["linked"], 1)
+                self.assertEqual(len(SERVER.read_managed_links()), 2)
+                add_skill("two")
+                self.assertEqual(SERVER.apply_deploy_plan()["summary"]["linked"], 1)
+                self.assertEqual(len(SERVER.read_managed_links()), 3)
+                before = SERVER.MANAGED_LINKS_PATH.read_bytes()
+                self.assertEqual(SERVER.reconcile_missing_links()["summary"]["linked"], 0)
+                self.assertEqual(SERVER.MANAGED_LINKS_PATH.read_bytes(), before)
+                first.rename(root / "offline")
+                result = SERVER.reconcile_missing_links()
+                self.assertEqual(result["summary"]["orphan_links_detected"], 2)
+                self.assertTrue(SERVER.is_reparse_point(agent / "one"))
+                self.assertTrue(SERVER.is_reparse_point(shared / "one"))
+                SERVER.MANAGED_LINKS_PATH.write_text("{}", encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    SERVER.reconcile_missing_links()
+                self.assertEqual(SERVER.MANAGED_LINKS_PATH.read_text(encoding="utf-8"), "{}")
 
 
 if __name__ == "__main__":
