@@ -2,6 +2,10 @@
 
 Skill Shelf 是面向 Windows 的本地 Agent Skill 管理工具。它把 Codex、Claude Code、Antigravity IDE 和 DSH 中的技能放在一个统一库里管理，并通过目录联接让各 Agent 使用同一份文件。
 
+[获取代码](#获取代码) · [启动管理器](#运行) · [查看随仓库维护的技能](skills/README.md) · [浏览独立技能合集](https://github.com/skdfndh/skill-garden)
+
+首次使用建议先扫描，查看同名冲突与来源，再选择要接入的 Agent。运行管理器不会自动安装仓库里的全部技能。
+
 ![Skill Shelf 界面预览，使用虚构的演示技能数据](docs/images/ui-evaluation-after.png)
 
 ## 功能
