@@ -14,6 +14,12 @@ jobs:
     steps:
       - name: 获取源码
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 核对原有技能包与依赖快照
+        run: git diff --exit-code 0e242e571eaf3801df2ee07979c4a47e8cd04578 HEAD -- skills ':(exclude)skills/README.md'
 
       - name: 配置 Python
         uses: actions/setup-python@v6
@@ -24,10 +30,13 @@ jobs:
         run: python -m pip install -r requirements-desktop.txt -r requirements-dev.txt
 
       - name: 检查 Python 语法
-        run: python -m py_compile server.py desktop_app.py skills/skill-curator/scripts/score_skill.py skills/skill-curator/scripts/usage_log.py
+        run: python -m py_compile server.py desktop_app.py
 
-      - name: 检查技能 YAML、评分、使用记录与中文简介
-        run: python -m unittest discover -s experiments/skill-curation -p "test_*.py" -v
+      - name: 检查管理器简介、联接与兼容依赖
+        run: python -m unittest discover -s experiments/skill-curation -p "test_curated_release.py" -v
+
+      - name: 运行旧快照的兼容回归
+        run: python -m unittest discover -s experiments/skill-curation -p "test_skill_*.py" -v
 
       - name: 载入通用配置并打包
         shell: pwsh
@@ -43,3 +52,22 @@ jobs:
           path: dist/SkillShelf.exe
           if-no-files-found: error
           retention-days: 7
+
+  garden:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: 获取已验证的技能版本
+        uses: actions/checkout@v5
+        with:
+          repository: skdfndh/skill-garden
+          ref: abddf0f72ff62bf0bacff753ce395bf9d22c38a2
+          path: garden
+          persist-credentials: false
+      - name: 在临时库验证导入和去重
+        run: python -X utf8 -B experiments/skill-curation/check_garden.py garden

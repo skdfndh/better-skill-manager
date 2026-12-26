@@ -19,20 +19,23 @@ def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def package_hash(folder: Path) -> str:
+def package_hash(folder: Path, *, runtime_only: bool = False) -> str:
     result = hashlib.sha256()
     files = sorted(
         p for p in folder.rglob("*")
         if p.is_file() and not any(x in IGNORED for x in p.relative_to(folder).parts)
     )
     for path in files:
+        # 入口早期安装版没有包根目录的发布说明，专长仍核对完整哈希。
+        if runtime_only and path == folder / "README.md":
+            continue
         result.update(path.relative_to(folder).as_posix().encode())
         result.update(b"\0")
         result.update(hashlib.sha256(path.read_bytes()).digest())
     return result.hexdigest()
 
 
-def check_files(library: Path, evaluation: dict) -> dict:
+def check_files(library: Path, evaluation: dict, source_root: Path) -> dict:
     maxima = list(evaluation["rubric"].values())
     assert sum(maxima) == 100, "评分维度权重之和应为100"
     rows = evaluation["skills"]
@@ -48,9 +51,9 @@ def check_files(library: Path, evaluation: dict) -> dict:
             )
 
     for name in ("ui-design", "emil-frontend"):
-        source = REPO / "skills" / name
+        source = source_root / name
         target = library / name
-        assert package_hash(source) == package_hash(target), f"源文件与部署副本不同：{name}"
+        assert package_hash(source, runtime_only=True) == package_hash(target, runtime_only=True), f"源文件与部署副本不同：{name}"
         assert (target / "SKILL.md").is_file(), f"缺少入口：{name}"
 
     allowed = [(library / name).resolve() for name in names | {"ui-design"}]
@@ -58,6 +61,8 @@ def check_files(library: Path, evaluation: dict) -> dict:
     dependencies = set()
     for name in ("ui-design", "emil-frontend"):
         for path in (library / name).rglob("*.md"):
+            if path == library / name / "README.md":
+                continue
             text = path.read_text(encoding="utf-8")
             for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
                 if re.match(r"[a-z]+://", link):
@@ -136,9 +141,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--library", type=Path, default=Path.home() / ".skill-shelf" / "skills")
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--source", type=Path, default=REPO / "skills", help="技能源码目录，默认校验兼容快照")
     args = parser.parse_args()
     evaluation = load_json(EXPERIMENT / "evaluation.json")
-    output = {"files": check_files(args.library, evaluation)}
+    output = {"files": check_files(args.library, evaluation, args.source)}
     if args.config:
         output["deployment"] = check_deployment(args.library, args.config)
     runs_path = EXPERIMENT / "routing-results.json"
