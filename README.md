@@ -2,7 +2,7 @@
 
 Skill Shelf 是面向 Windows 的本地 Agent Skill 管理工具。它把 Codex、Claude Code、Antigravity IDE 和 DSH 中的技能放在一个统一库里管理，并通过目录联接让各 Agent 使用同一份文件。
 
-[获取代码](#获取代码) · [启动管理器](#运行) · [查看随仓库维护的技能](skills/README.md) · [浏览独立技能合集](https://github.com/skdfndh/skill-garden)
+[获取代码](#获取代码) · [启动管理器](#运行) · [安装与维护技能](https://github.com/skdfndh/skill-garden/tree/abddf0f72ff62bf0bacff753ce395bf9d22c38a2/skills) · [查看兼容快照](skills/README.md)
 
 首次使用建议先扫描，查看同名冲突与来源，再选择要接入的 Agent。运行管理器不会自动安装仓库里的全部技能。
 
@@ -77,7 +77,11 @@ Copy-Item roots.example.json roots.json
 
 依赖清单为 `requirements-app.txt`、`requirements-desktop.txt` 和开发验证用的 `requirements-dev.txt`。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。GitHub Actions 会在 Windows 环境检查 Python 语法并打包桌面程序，生成的 EXE 作为短期构建产物提供下载。另外提供使用合成隔离数据的界面回归脚本，以及技能整合的文件与路由检查；复现方法和验证边界见下方实验记录。
 
-## 技能整合与验证记录
+## 技能来源
+
+技能的新增、修订和运行依赖统一在 [Skill Garden](https://github.com/skdfndh/skill-garden) 维护。新安装请从管理器已验证的[技能目录](https://github.com/skdfndh/skill-garden/tree/abddf0f72ff62bf0bacff753ce395bf9d22c38a2/skills)选择所需包。已有安装先核对[迁移与回退说明](https://github.com/skdfndh/skill-garden/tree/abddf0f72ff62bf0bacff753ce395bf9d22c38a2/docs/migration.md)，保留本地改动。管理器不会自动切换来源或更新技能。自动协调遇到失效联接时只报告，待用户核对。
+
+## 兼容快照与历史验证
 
 - [UI 设计技能评价与整合方案](docs/skill-evaluation-and-ui-integration.md)：25 个原始入口的初评、专长关系和 20 条路由对照。
 - [界面优化与实测记录](docs/ui-design-real-world-evaluation.md)：前后截图、22 项浏览器回归、9 项原生桌面检查及未验证范围。
@@ -87,9 +91,7 @@ Copy-Item roots.example.json roots.json
 - [技能索引](skills/README.md)收录界面、文档、开发、写作等总入口，以及技能整理和对话交接。
 - [本轮整理与精简记录](docs/skill-curation-and-cleanup.md)：中文简介修复、入口精简、依赖与清理边界，以及可复现检查。
 
-`skills/` 保存自有入口源文件，不会随管理器启动自动安装。使用时按各 Agent 的技能目录约定安装相应文件夹；统一库的安装和联接可由 Skill Shelf 管理。UI 优化没有给前端新增评分面板。磁盘审计、清理等独立技能可从 [Skill Garden](https://github.com/skdfndh/skill-garden) 按需导入。
-
-技能 YAML、评分、使用记录、中文简介和入口依赖的回归使用标准库 unittest；先安装 YAML 解析依赖，GitHub CI 也运行同一组检查：
+上述仓库内的技能链接指向兼容快照。管理器与旧快照的回归命令如下，跨仓导入、重复识别和 UI 引用验证见[贡献指南](CONTRIBUTING.md)。
 
 ```powershell
 python -m pip install -r requirements-dev.txt

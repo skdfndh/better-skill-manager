@@ -1,6 +1,8 @@
-# 技能入口与专长
+# 兼容快照
 
-这些文件夹保存本项目维护的总入口、兼容入口和独立技能。总入口按任务分派给已经安装的专长。
+这里保留[迁移前版本](https://github.com/skdfndh/better-skill-manager/tree/0e242e571eaf3801df2ee07979c4a47e8cd04578/skills)的目录、脚本和依赖清单，供旧路径及历史回归使用。新的公开技能和修订提交到 [Skill Garden](https://github.com/skdfndh/skill-garden)。新安装请查看[已验证版本](https://github.com/skdfndh/skill-garden/tree/abddf0f72ff62bf0bacff753ce395bf9d22c38a2/skills)和[迁移说明](https://github.com/skdfndh/skill-garden/tree/abddf0f72ff62bf0bacff753ce395bf9d22c38a2/docs/migration.md)。
+
+下表七个名称在新仓库中继续使用。`f-d-u-d` 仅保留在此快照中。已有安装可以继续运行，无须重建联接。
 
 | 入口 | 用途 | 专长安排 |
 |---|---|---|
@@ -14,7 +16,7 @@
 
 [f-d-u-d](f-d-u-d/SKILL.md) 保留为历史入口。新安装可以直接选择对应的查找、创建、安全检查或整理技能。
 
-## 安装与依赖
+## 旧版安装与依赖
 
 将所选文件夹导入自己的技能库，再通过管理工具接入各 Agent。总入口和专长应能按目录中标注的相邻路径找到；同名内容不同时先预览差异，不覆盖现有改造。
 
@@ -24,6 +26,6 @@
 
 ## OCR 的本地修复
 
-文档入口要求本地 OCR 失败时停止。本轮本机安装的 OCR 已修复，外部原版包可能仍有自动切云端行为。使用相关路径前检查初始化逻辑；必要时按 [补丁说明](../patches/README.md) 应用局部修复，或停止该路径，不凭总入口文字推定外部脚本已经安全。
+文档入口要求本地 OCR 失败时停止。外部 OCR 包可能仍有自动切云端行为。使用相关路径前检查初始化逻辑；必要时按 [补丁说明](../patches/README.md) 应用局部修复，或停止该路径，不凭总入口文字推定外部脚本已经安全。
 
 这些入口不随应用启动自动安装，也不自动删除现有独立技能。整理过程与验证范围见 [整理记录](../docs/skill-curation-and-cleanup.md)。

@@ -696,10 +696,17 @@ def junction_target(path: Path) -> Path | None:
 
 def read_managed_links() -> list[dict]:
     try:
-        data = json.loads(MANAGED_LINKS_PATH.read_text(encoding="utf-8"))
-        return data.get("links", []) if isinstance(data.get("links"), list) else []
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(MANAGED_LINKS_PATH.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
         return []
+    links = data.get("links") if isinstance(data, dict) else None
+    required = ("target_id", "directory", "source_path", "destination_path")
+    if not isinstance(links, list) or any(
+        not isinstance(row, dict) or not all(isinstance(row.get(key), str) and row[key] for key in required)
+        for row in links
+    ):
+        raise ValueError("联接登记格式无效，请检查 .managed-links.json")
+    return links
 
 
 def write_managed_links(links: list[dict]) -> None:
@@ -712,38 +719,33 @@ def write_managed_links(links: list[dict]) -> None:
     })
 
 
-def sync_managed_links(plan: dict) -> None:
-    links = []
+def sync_managed_links(plan: dict) -> list[dict]:
+    # 只接管当前部署目标中已核实的联接，保留兼容目录的独立登记。
+    previous = read_managed_links()
+    links = {os.path.normcase(item["destination_path"]): item for item in previous}
     for target in plan["targets"]:
         for decision in target["decisions"]:
-            if decision["action"] != "already_linked":
+            if decision["action"] not in {"already_linked", "create_link", "backup_and_link"}:
                 continue
-            links.append({
+            source = Path(decision["source_path"])
+            destination = Path(decision["destination_path"])
+            if not (source / "SKILL.md").is_file() or junction_target(destination) != source.resolve():
+                continue
+            links[os.path.normcase(str(destination))] = {
                 "target_id": target["id"],
                 "directory": decision["directory"],
-                "source_path": decision["source_path"],
-                "destination_path": decision["destination_path"],
-            })
-    write_managed_links(links)
-
-
-def remove_orphaned_managed_links() -> list[dict]:
-    kept = []
-    removed = []
-    for item in read_managed_links():
-        source = Path(item["source_path"])
-        destination = Path(item["destination_path"])
-        if source.exists():
-            kept.append(item)
-            continue
-        target = junction_target(destination)
-        if target is None or target != source.resolve(strict=False):
-            kept.append(item)
-            continue
-        destination.rmdir()
-        removed.append({**item, "status": "orphan_link_removed"})
-    write_managed_links(kept)
-    return removed
+                "source_path": str(source),
+                "destination_path": str(destination),
+            }
+    current = list(links.values())
+    if current != previous:
+        write_managed_links(current)
+    # 库所在磁盘暂时离线时也会出现失效联接，自动检查只报告。
+    return [
+        item for item in current
+        if not Path(item["source_path"]).exists()
+        and junction_target(Path(item["destination_path"])) == Path(item["source_path"]).resolve(strict=False)
+    ]
 
 
 def move_to_recycle_bin(path: Path) -> None:
@@ -779,6 +781,7 @@ def move_to_recycle_bin(path: Path) -> None:
 
 
 def apply_deploy_plan() -> dict:
+    read_managed_links()
     fresh_scan = scan()
     plan = build_deploy_plan(fresh_scan)
     library = Path(plan["library_path"]).resolve()
@@ -894,6 +897,7 @@ def apply_deploy_plan() -> dict:
             "per_item_rollback_on_failure": True,
         },
     }
+    sync_managed_links(plan)
     write_json_atomic(DEPLOY_RESULT_PATH, result)
     return result
 
@@ -936,10 +940,10 @@ def build_deploy_status(scan_data: dict) -> dict:
 
 
 def reconcile_missing_links() -> dict:
-    orphan_results = remove_orphaned_managed_links()
+    read_managed_links()
     scan_data = scan()
     plan = build_deploy_plan(scan_data)
-    results = orphan_results
+    results = []
     for target in plan["targets"]:
         target_root = Path(target["path"])
         if target_root.exists() and (not target_root.is_dir() or target_root.is_symlink()):
@@ -987,16 +991,19 @@ def reconcile_missing_links() -> dict:
                 })
 
     final_scan = scan() if any(item["status"] == "linked" for item in results) else scan_data
+    orphans = sync_managed_links(plan)
     status = build_deploy_status(final_scan)
     result = {
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "summary": {
             "linked": sum(item["status"] == "linked" for item in results),
-            "orphan_links_removed": sum(item["status"] == "orphan_link_removed" for item in results),
+            "orphan_links_removed": 0,
+            "orphan_links_detected": len(orphans),
             "skipped": sum(item["status"] == "skipped" for item in results),
             "failed": sum(item["status"] == "failed" for item in results),
         },
         "results": results,
+        "orphan_links": orphans,
         "deploy_status_summary": status["summary"],
         "safety": {
             "existing_entries_overwritten": False,
